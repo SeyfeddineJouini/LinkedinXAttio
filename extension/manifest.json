@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Hublead",
+  "version": "1.0",
+  "permissions": ["activeTab", "scripting","tabs"],
+  "host_permissions": [
+    "https://*.linkedin.com/*",
+    "https://*.ngrok-free.dev/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.linkedin.com/*"],
+      "js": ["content.js"]
+    }
+  ]
+}
