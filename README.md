@@ -21,7 +21,7 @@ ngrok exposes your local server to the internet with a public HTTPS URL.
 Why is ngrok required? 
 
 1. Chrome extensions cannot call localhost
-2. 
+  
 3. Attio OAuth requires a public redirect URL
 
 ### Install ngrok
