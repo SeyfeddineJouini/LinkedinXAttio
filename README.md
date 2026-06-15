@@ -8,6 +8,7 @@ A Chrome extension that scrapes LinkedIn company data and seamlessly syncs it wi
 ##  1. Clone the repository
 
 git clone https://github.com/SeyfeddineJouini/LinkedinXAttion.git
+
 cd LinkedinXAttion
 
 ## 2. Initialize and download dependencies
@@ -18,24 +19,31 @@ cd LinkedinXAttion
 ngrok exposes your local server to the internet with a public HTTPS URL.
 
 Why is ngrok required? 
+
 1. Chrome extensions cannot call localhost
-2. Attio OAuth requires a public redirect URL
+2. 
+3. Attio OAuth requires a public redirect URL
 
 ### Install ngrok
 
 Go to:
 
 https://ngrok.com/download 
+
 ### Authenticate ngrok
+
 Create an account and get your token
 
 Open acommand terminal and paste : 
+
 ngrok config add-authtoken YOUR_NGROK_TOKEN
 
 ### Start ngrok
+
 ngrok http Num_PORT 
 
 ### Output example:
+
 Forwarding https://xxxx.ngrok-free.dev → http://localhost:8085
 
 
