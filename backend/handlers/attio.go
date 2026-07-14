@@ -10,25 +10,26 @@ import (
 
 func GetAttioConnection(w http.ResponseWriter, r *http.Request) {
 
-    extensionID := r.URL.Query().Get("extension_id")
+	installID := installIDFromRequest(r)
+	if installID == "" {
+		writeJSONError(w, http.StatusBadRequest, "missing install token")
+		return
+	}
 
-    if extensionID == "" {
-        http.Error(w, "missing extension id", http.StatusBadRequest)
-        return
-    }
+	var conn models.AttioConnection
+	result := database.DB.Where("install_id = ?", installID).First(&conn)
 
-    var conn models.AttioConnection
-    result := database.DB.Where("extension_id = ?", extensionID).First(&conn)
+	w.Header().Set("Content-Type", "application/json")
 
-    if result.RowsAffected == 0 {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "connected": false,
-        })
-        return
-    }
+	if result.RowsAffected == 0 {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"connected": false,
+		})
+		return
+	}
 
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "connected":    true,
-        "workspace_id": conn.WorkspaceID,
-    })
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"connected":    true ,
+		"workspace_id": conn.WorkspaceID,
+	})
 }

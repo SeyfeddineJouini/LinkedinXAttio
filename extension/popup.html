@@ -1,11 +1,33 @@
 <!DOCTYPE html>
-<html>
-  <body >
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
 
-    <h2>Hublead</h2>
+    <div class="card">
+      <header class="card-header">
+        <div class="brand">
+          <img class="brand-logo" src="icons/icon48.png" alt="" />
+          <span class="brand-name">Linq<span class="brand-name-accent">or</span></span>
+        </div>
+        <button class="settings-btn" type="button" aria-label="Paramètres (bientôt disponible)" disabled>&#9881;</button>
+      </header>
 
-    <div id="info">
-       Loading...
+      <div class="status-row" id="statusRow" hidden>
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-label" id="statusLabel"></span>
+      </div>
+
+      <div id="info" class="content">
+        <div class="spinner-wrap">
+          <span class="spinner"></span>
+          <span class="spinner-label">Vérification d'Attio...</span>
+        </div>
+      </div>
+
+      <div id="status" class="toast"></div>
     </div>
 
     <script src="popup.js"></script>

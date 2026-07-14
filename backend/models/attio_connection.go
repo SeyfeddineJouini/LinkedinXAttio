@@ -3,13 +3,16 @@ package models
 import "time"
 
 type AttioConnection struct {
-    ID uint `gorm:"primaryKey"`
+	ID uint `gorm:"primaryKey"`
 
-    ExtensionID string `gorm:"uniqueIndex;not null"`
-    WorkspaceID string
+ 
+	InstallID   string `gorm:"uniqueIndex;not null"`
+	WorkspaceID string
 
-    AccessToken string `gorm:"not null"`
+	AccessToken    string `gorm:"not null"`
+	RefreshToken   string
+	TokenExpiresAt time.Time
 
-    CreatedAt time.Time
-    UpdatedAt time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }

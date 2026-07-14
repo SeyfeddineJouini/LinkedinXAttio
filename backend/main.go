@@ -1,15 +1,23 @@
 package main
 
 import (
-	"log"
-	"net/http"
-
 	"hublead-attio/database"
 	"hublead-attio/handlers"
+	"log"
+	"net/http"
+	"os"
 )
 
 func main() {
+	requiredEnv := []string{"DATABASE_URL", "ATTIO_CLIENT_ID", "ATTIO_CLIENT_SECRET", "ATTIO_REDIRECT_URI"}
+	for _, key := range requiredEnv {
+		if os.Getenv(key) == "" {
+			log.Fatalf("missing required environment variable: %s", key)
+		}
+	}
+
 	database.Connect()
+
 	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ok"))
 	})
@@ -19,10 +27,15 @@ func main() {
 	http.HandleFunc("/api/me/attio-connection", handlers.GetAttioConnection)
 	http.HandleFunc("/companies/check", handlers.CheckCompany)
 	http.HandleFunc("/api/companies/sync", handlers.SyncCompany)
-	log.Println("Server running on :8085")
-	http.ListenAndServe(":8085", nil)
 
-	err := http.ListenAndServe(":8085", nil)
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8085"
+	}
+
+	log.Println("Server running on :" + port)
+
+	err := http.ListenAndServe(":"+port, nil)
 	if err != nil {
 		log.Fatal(err)
 	}

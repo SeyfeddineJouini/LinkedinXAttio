@@ -1,0 +1,16 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        { "header": "ngrok-skip-browser-warning", "operation": "set", "value": "true" }
+      ]
+    },
+    "condition": {
+      "urlFilter": "||ngrok-free.dev^",
+      "resourceTypes": ["main_frame", "sub_frame", "xmlhttprequest"]
+    }
+  }
+]
