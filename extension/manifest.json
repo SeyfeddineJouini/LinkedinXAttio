@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Linqor",
   "version": "1.0.0",
-  "description": "Reliez la société que vous consultez à votre CRM Attio, en un clic depuis la barre Chrome.",
+  "description": "Connect the company you're viewing to your Attio CRM, in one click from the Chrome bar.",
   "permissions": ["activeTab", "storage", "declarativeNetRequest"],
   "host_permissions": [
     "https://*.linkedin.com/*",
@@ -39,12 +39,12 @@
   "content_scripts": [
     {
       "matches": ["https://*.linkedin.com/*"],
-      "js": ["content.js", "widget.js"]
+      "js": ["i18n.js", "content.js", "widget.js"]
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["icons/icon48.png"],
+      "resources": ["icons/icon48.png", "icons/flags/*.svg"],
       "matches": ["https://*.linkedin.com/*"]
     }
   ]

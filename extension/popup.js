@@ -14,6 +14,13 @@ const container = document.getElementById("info");
 const statusRow = document.getElementById("statusRow");
 const statusDot = document.getElementById("statusDot");
 const statusLabel = document.getElementById("statusLabel");
+const settingsBtn = document.getElementById("settingsBtn");
+const langDropdown = document.getElementById("langDropdown");
+const langTrigger = document.getElementById("langTrigger");
+const langTriggerFlag = document.getElementById("langTriggerFlag");
+const langMenu = document.getElementById("langMenu");
+
+let currentLang = DEFAULT_LANG;
 
 function setStatus(message, type = "info") {
   const status = document.getElementById("status");
@@ -47,11 +54,11 @@ function renderMessage(message) {
 }
 
 function renderNotConnected(installId) {
-  setStatusRow("off", "Non connecté à Attio");
+  setStatusRow("off", t(currentLang, "statusNotConnected"));
 
   container.innerHTML = `
-    <p class="heading">Reliez votre CRM pour commencer.</p>
-    <button class="btn-primary" id="connect" type="button">Se connecter à Attio</button>
+    <p class="heading">${escapeHtml(t(currentLang, "connectHeading"))}</p>
+    <button class="btn-primary" id="connect" type="button">${escapeHtml(t(currentLang, "connectButton"))}</button>
   `;
 
   document.getElementById("connect").addEventListener("click", () => {
@@ -62,10 +69,10 @@ function renderNotConnected(installId) {
     );
 
     if (!authWindow) {
-      setStatus("Please allow popups for this extension and try again.", "error");
+      setStatus(t(currentLang, "popupsBlocked"), "error");
       return;
     }
- 
+
     const timer = setInterval(() => {
       if (authWindow.closed) {
         clearInterval(timer);
@@ -76,22 +83,24 @@ function renderNotConnected(installId) {
 }
 
 function renderExists(data, installId) {
-  setStatusRow("on", "Connecté · société dans Attio");
+  setStatusRow("on", t(currentLang, "statusConnectedInAttio"));
+
+  const notAvailable = t(currentLang, "notAvailable");
 
   container.innerHTML = `
     <div class="info-box">
-      <div class="info-label">Nom</div>
-      <div class="info-value">${escapeHtml(data.name) || "N/A"}</div>
+      <div class="info-label">${escapeHtml(t(currentLang, "fieldName"))}</div>
+      <div class="info-value">${escapeHtml(data.name) || notAvailable}</div>
     </div>
     <div class="info-box">
-      <div class="info-label">Domaine</div>
-      <div class="info-value">${escapeHtml(data.domain) || "N/A"}</div>
+      <div class="info-label">${escapeHtml(t(currentLang, "fieldDomain"))}</div>
+      <div class="info-value">${escapeHtml(data.domain) || notAvailable}</div>
     </div>
     <div class="info-box">
-      <div class="info-label">Ajouté à Attio</div>
+      <div class="info-label">${escapeHtml(t(currentLang, "fieldAddedToAttio"))}</div>
       <div class="info-value">${formatDate(data.created_at)}</div>
     </div>
-    <button class="link-muted" id="disconnect" type="button">Déconnecter</button>
+    <button class="link-muted" id="disconnect" type="button">${escapeHtml(t(currentLang, "disconnectButton"))}</button>
   `;
 
   document.getElementById("disconnect").addEventListener("click", (e) => {
@@ -100,17 +109,17 @@ function renderExists(data, installId) {
 }
 
 function renderNotSynced(company, installId) {
-  setStatusRow("on", "Connecté · pas encore dans Attio");
+  setStatusRow("on", t(currentLang, "statusConnectedNotSynced"));
 
   container.innerHTML = `
     <div class="info-box">
-      <div class="info-label">Nom</div>
+      <div class="info-label">${escapeHtml(t(currentLang, "fieldName"))}</div>
       <div class="info-value">${escapeHtml(company.name)}</div>
     </div>
     <button class="btn-primary" id="add" type="button">
-      <span class="btn-icon">&#8635;</span> Synchroniser la société
+      <span class="btn-icon">&#8635;</span> ${escapeHtml(t(currentLang, "syncButton"))}
     </button>
-    <button class="link-muted" id="disconnect" type="button">Déconnecter</button>
+    <button class="link-muted" id="disconnect" type="button">${escapeHtml(t(currentLang, "disconnectButton"))}</button>
   `;
 
   document.getElementById("add").addEventListener("click", (e) => {
@@ -135,14 +144,71 @@ async function consumeJustConnected() {
   return !!timestamp && (Date.now() - timestamp) < JUST_CONNECTED_TTL_MS;
 }
 
-document.addEventListener("DOMContentLoaded", async () => {
+function buildLangMenu() {
+  langMenu.innerHTML = LANGUAGES.map((lang) => `
+    <li>
+      <button type="button" class="lang-item" data-lang="${lang.code}">
+        <img class="lang-item-flag flag-icon" src="icons/flags/${lang.flagFile}" alt="" />${escapeHtml(lang.label)}
+      </button>
+    </li>
+  `).join("");
+
+  langMenu.querySelectorAll(".lang-item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      onLangChange(btn.dataset.lang);
+      closeLangMenu();
+    });
+  });
+}
+
+function openLangMenu() {
+  langMenu.hidden = false;
+}
+
+function closeLangMenu() {
+  langMenu.hidden = true;
+}
+
+document.addEventListener("click", (e) => {
+  if (!langMenu.hidden && !langDropdown.contains(e.target)) closeLangMenu();
+});
+
+function applyStaticTexts() {
+  document.documentElement.lang = currentLang;
+  settingsBtn.setAttribute("aria-label", t(currentLang, "settingsSoon"));
+  langTrigger.setAttribute("aria-label", t(currentLang, "switchLanguage"));
+  const activeLang = LANGUAGES.find((l) => l.code === currentLang) || LANGUAGES[0];
+  langTriggerFlag.innerHTML = `<img class="flag-icon" src="icons/flags/${activeLang.flagFile}" alt="" />`;
+
+  langMenu.querySelectorAll(".lang-item").forEach((btn) => {
+    btn.classList.toggle("lang-item--active", btn.dataset.lang === currentLang);
+  });
+}
+
+async function onLangChange(lang) {
+  if (lang === currentLang) return;
+  currentLang = lang;
+  await setLang(lang);
+  applyStaticTexts();
+  loadPopup();
+}
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && changes.lang && changes.lang.newValue !== currentLang) {
+    currentLang = SUPPORTED_LANGS.includes(changes.lang.newValue) ? changes.lang.newValue : DEFAULT_LANG;
+    applyStaticTexts();
+    loadPopup();
+  }
+});
+
+async function loadPopup() {
 
   const installId = await getInstallId();
 
-  renderLoading("Vérification d'Attio...");
+  renderLoading(t(currentLang, "checkingAttio"));
 
   if (await consumeJustConnected()) {
-    setStatus("Connecté à Attio !", "success");
+    setStatus(t(currentLang, "justConnected"), "success");
   }
 
   // récupérer onglet actif
@@ -158,7 +224,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     connection = await res.json();
 
   } catch (e) {
-    renderMessage("Error checking connection");
+    renderMessage(t(currentLang, "errorCheckingConnection"));
     statusRow.hidden = true;
     return;
   }
@@ -176,14 +242,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       type: "GET_COMPANY"
     });
   } catch (e) {
-    setStatusRow("on", "Connecté à Attio");
-    renderMessage("Cannot access this page. Open a LinkedIn company page and try again.");
+    setStatusRow("on", t(currentLang, "statusConnected"));
+    renderMessage(t(currentLang, "cannotAccessPage"));
     return;
   }
 
   if (!company || company.error) {
-    setStatusRow("on", "Connecté à Attio");
-    renderMessage((company && company.error) || "Not a company page");
+    setStatusRow("on", t(currentLang, "statusConnected"));
+    renderMessage(t(currentLang, (company && company.error) || "notCompanyPage"));
     return;
   }
 
@@ -193,16 +259,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     ? normalizeDomain(company.website)
     : "";
 
-   
+
   if (!domain) {
     renderNotSynced(company, installId);
     return;
   }
 
-  renderLoading("Vérification d'Attio...");
+  renderLoading(t(currentLang, "checkingAttio"));
 
   let response;
- 
+
   try {
     response = await chrome.runtime.sendMessage({
       type: "CHECK_COMPANY",
@@ -211,28 +277,41 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   } catch (e) {
     console.error("check failed", e);
-    setStatusRow("on", "Connecté à Attio");
-    renderMessage("Could not reach the server.");
+    setStatusRow("on", t(currentLang, "statusConnected"));
+    renderMessage(t(currentLang, "couldNotReachServer"));
     return;
   }
 
   if (!response || response.error) {
-    setStatusRow("on", "Connecté à Attio");
-    renderMessage("Could not check Attio. Please try again.");
+    setStatusRow("on", t(currentLang, "statusConnected"));
+    renderMessage(t(currentLang, "couldNotCheckAttio"));
     return;
   }
- 
+
   if (response.exists === true) {
     renderExists(response, installId);
-  } else { 
+  } else {
     renderNotSynced(company, installId);
   }
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  buildLangMenu();
+  currentLang = await getLang();
+  applyStaticTexts();
+
+  langTrigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    langMenu.hidden ? openLangMenu() : closeLangMenu();
+  });
+
+  loadPopup();
 });
 
 async function addToAttio(company, installId, button) {
 
   if (!company.website) {
-    setStatus("Impossible de synchroniser : aucun site web détecté pour cette entreprise.", "error");
+    setStatus(t(currentLang, "syncErrorNoWebsite"), "error");
     return;
   }
 
@@ -255,7 +334,7 @@ async function addToAttio(company, installId, button) {
 
   const originalHTML = button.innerHTML;
   button.disabled = true;
-  button.innerHTML = `<span class="btn-icon spin">&#8635;</span> Synchronisation...`;
+  button.innerHTML = `<span class="btn-icon spin">&#8635;</span> ${escapeHtml(t(currentLang, "syncing"))}`;
   setStatus("");
 
   try {
@@ -275,13 +354,13 @@ async function addToAttio(company, installId, button) {
 
     await res.json();
 
-    setStatus("Company synced with Attio.", "success");
-    setStatusRow("on", "Connecté · société dans Attio");
-    button.innerHTML = `<span class="btn-icon">&#10003;</span> Synchronisé`;
+    setStatus(t(currentLang, "syncSuccess"), "success");
+    setStatusRow("on", t(currentLang, "statusConnectedInAttio"));
+    button.innerHTML = `<span class="btn-icon">&#10003;</span> ${escapeHtml(t(currentLang, "synced"))}`;
 
   } catch (err) {
     console.error("sync error:", err);
-    setStatus("Failed to sync company. Please try again.", "error");
+    setStatus(t(currentLang, "syncErrorGeneric"), "error");
     button.disabled = false;
     button.innerHTML = originalHTML;
   }
@@ -306,7 +385,7 @@ async function disconnectAttio(installId, button) {
 
   } catch (err) {
     console.error("Disconnect error:", err);
-    setStatus("Failed to disconnect. Please try again.", "error");
+    setStatus(t(currentLang, "disconnectErrorGeneric"), "error");
     button.disabled = false;
   }
 }

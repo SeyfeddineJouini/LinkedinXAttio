@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30">
+  <defs>
+    <clipPath id="gb-clip"><rect width="60" height="30"/></clipPath>
+  </defs>
+  <g clip-path="url(#gb-clip)">
+    <rect width="60" height="30" fill="#00247D"/>
+    <path d="M0,0 L60,30 M60,0 L0,30" stroke="#FFFFFF" stroke-width="6"/>
+    <path d="M0,0 L60,30 M60,0 L0,30" stroke="#CF142B" stroke-width="2"/>
+    <path d="M30,0 V30 M0,15 H60" stroke="#FFFFFF" stroke-width="10"/>
+    <path d="M30,0 V30 M0,15 H60" stroke="#CF142B" stroke-width="6"/>
+  </g>
+</svg>

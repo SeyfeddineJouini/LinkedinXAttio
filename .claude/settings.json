@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go vet *)",
+      "Bash(go build *)",
+      "Bash(curl -s --max-time 8 https://overfull-overview-crevice.ngrok-free.dev/health)",
+      "Bash(curl -s --max-time 5 http://localhost:8085/health)",
+      "Bash(curl -s --max-time 5 http://localhost:8585/health)",
+      "Read(//c/Users/jouin/.ngrok2/**)",
+      "Read(//c/Users/jouin/AppData/Local/ngrok/**)",
+      "Read(//c//**)",
+      "Bash(curl -s -w \"\\\\nSTATUS:%{http_code}\\\\n\" --max-time 8 http://localhost:8085/health)",
+      "Bash(curl -s -w \"\\\\nSTATUS:%{http_code}\\\\n\" --max-time 8 https://overfull-overview-crevice.ngrok-free.dev/health)",
+      "Bash(curl -s -w \"\\\\nSTATUS:%{http_code}\\\\n\" --max-time 8 -H \"Accept: text/html,application/xhtml+xml\" -H \"User-Agent: Mozilla/5.0 \\(Windows NT 10.0; Win64; x64\\) AppleWebKit/537.36 \\(KHTML, like Gecko\\) Chrome/126.0 Safari/537.36\" https://overfull-overview-crevice.ngrok-free.dev/health)",
+      "Bash(curl -s -w \"\\\\nSTATUS:%{http_code}\\\\n\" --max-time 8 -H \"ngrok-skip-browser-warning: true\" -H \"User-Agent: Mozilla/5.0 \\(Windows NT 10.0; Win64; x64\\) AppleWebKit/537.36 \\(KHTML, like Gecko\\) Chrome/126.0 Safari/537.36\" https://overfull-overview-crevice.ngrok-free.dev/health)",
+      "Bash(docker exec *)",
+      "Bash(docker compose *)"
+    ]
+  }
+}

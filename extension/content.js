@@ -51,14 +51,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.type === "GET_COMPANY") {
 
     if (!isCompanyPage()) {
-      sendResponse({ error: "Not a company page" });
+      sendResponse({ error: "notCompanyPage" });
       return;
     }
 
     const data = getCompanyData();
 
     if (!data.name) {
-      sendResponse({ error: "Could not read company data from this page" });
+      sendResponse({ error: "couldNotReadCompanyData" });
       return;
     }
 

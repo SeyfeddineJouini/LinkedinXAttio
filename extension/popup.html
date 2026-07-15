@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <link rel="stylesheet" href="style.css" />
@@ -12,7 +12,15 @@
           <img class="brand-logo" src="icons/icon48.png" alt="" />
           <span class="brand-name">Linq<span class="brand-name-accent">or</span></span>
         </div>
-        <button class="settings-btn" type="button" aria-label="Paramètres (bientôt disponible)" disabled>&#9881;</button>
+        <div class="header-actions">
+          <div class="lang-dropdown" id="langDropdown">
+            <button type="button" class="lang-trigger" id="langTrigger"> 
+              <span class="lang-trigger-flag" id="langTriggerFlag"></span>
+            </button>
+            <ul class="lang-menu" id="langMenu" hidden></ul>
+          </div>
+          <button class="settings-btn" id="settingsBtn" type="button" disabled></button>
+        </div>
       </header>
 
       <div class="status-row" id="statusRow" hidden>
@@ -23,13 +31,14 @@
       <div id="info" class="content">
         <div class="spinner-wrap">
           <span class="spinner"></span>
-          <span class="spinner-label">Vérification d'Attio...</span>
+          <span class="spinner-label"></span>
         </div>
       </div>
 
       <div id="status" class="toast"></div>
     </div>
 
+    <script src="i18n.js"></script>
     <script src="popup.js"></script>
 
   </body>

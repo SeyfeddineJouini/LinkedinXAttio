@@ -3,10 +3,11 @@
 (function () {
 
   const HOST_ID = "linqor-widget-host";
-  const API_URL = "https://overfull-overview-crevice.ngrok-free.dev"; 
+  const API_URL = "https://overfull-overview-crevice.ngrok-free.dev";
   let shadow = null;
   let lastHref = "";
   let currentInstallId = "";
+  let currentLang = DEFAULT_LANG;
 
   async function getInstallId() {
     const stored = await chrome.storage.local.get("installId");
@@ -103,11 +104,11 @@
   }
 
   function renderNotConnected(installId) {
-    setStatusRow("off", "Non connecté à Attio");
+    setStatusRow("off", t(currentLang, "statusNotConnected"));
 
     el("content").innerHTML = `
-      <p class="heading">Reliez votre CRM pour commencer.</p>
-      <button class="btn-primary" id="connect" type="button">Se connecter à Attio</button>
+      <p class="heading">${escapeHtml(t(currentLang, "connectHeading"))}</p>
+      <button class="btn-primary" id="connect" type="button">${escapeHtml(t(currentLang, "connectButton"))}</button>
     `;
 
     el("connect").addEventListener("click", () => {
@@ -119,39 +120,41 @@
   }
 
   function renderExists(data, installId) {
-    setStatusRow("on", "Connecté · société dans Attio");
+    setStatusRow("on", t(currentLang, "statusConnectedInAttio"));
+
+    const notAvailable = t(currentLang, "notAvailable");
 
     el("content").innerHTML = `
       <div class="info-box">
-        <div class="info-label">Nom</div>
-        <div class="info-value">${escapeHtml(data.name) || "N/A"}</div>
+        <div class="info-label">${escapeHtml(t(currentLang, "fieldName"))}</div>
+        <div class="info-value">${escapeHtml(data.name) || notAvailable}</div>
       </div>
       <div class="info-box">
-        <div class="info-label">Domaine</div>
-        <div class="info-value">${escapeHtml(data.domain) || "N/A"}</div>
+        <div class="info-label">${escapeHtml(t(currentLang, "fieldDomain"))}</div>
+        <div class="info-value">${escapeHtml(data.domain) || notAvailable}</div>
       </div>
       <div class="info-box">
-        <div class="info-label">Ajouté à Attio</div>
+        <div class="info-label">${escapeHtml(t(currentLang, "fieldAddedToAttio"))}</div>
         <div class="info-value">${formatDate(data.created_at)}</div>
       </div>
-      <button class="link-muted" id="disconnect" type="button">Déconnecter</button>
+      <button class="link-muted" id="disconnect" type="button">${escapeHtml(t(currentLang, "disconnectButton"))}</button>
     `;
 
     el("disconnect").addEventListener("click", (e) => disconnectAttio(installId, e.currentTarget));
   }
 
   function renderNotSynced(company, installId) {
-    setStatusRow("on", "Connecté · pas encore dans Attio");
+    setStatusRow("on", t(currentLang, "statusConnectedNotSynced"));
 
     el("content").innerHTML = `
       <div class="info-box">
-        <div class="info-label">Nom</div>
+        <div class="info-label">${escapeHtml(t(currentLang, "fieldName"))}</div>
         <div class="info-value">${escapeHtml(company.name)}</div>
       </div>
       <button class="btn-primary" id="add" type="button">
-        <span class="btn-icon">&#8635;</span> Synchroniser la société
+        <span class="btn-icon">&#8635;</span> ${escapeHtml(t(currentLang, "syncButton"))}
       </button>
-      <button class="link-muted" id="disconnect" type="button">Déconnecter</button>
+      <button class="link-muted" id="disconnect" type="button">${escapeHtml(t(currentLang, "disconnectButton"))}</button>
     `;
 
     el("add").addEventListener("click", (e) => addToAttio(company, installId, e.currentTarget));
@@ -161,7 +164,7 @@
   async function addToAttio(company, installId, button) {
 
     if (!company.website) {
-      setToast("Impossible de synchroniser : aucun site web détecté pour cette entreprise.", "error");
+      setToast(t(currentLang, "syncErrorNoWebsite"), "error");
       return;
     }
 
@@ -178,21 +181,21 @@
 
     const originalHTML = button.innerHTML;
     button.disabled = true;
-    button.innerHTML = `<span class="btn-icon spin">&#8635;</span> Synchronisation...`;
+    button.innerHTML = `<span class="btn-icon spin">&#8635;</span> ${escapeHtml(t(currentLang, "syncing"))}`;
     setToast("");
 
     const response = await sendMessage({ type: "SYNC_COMPANY", payload, installId });
 
     if (!response || response.error) {
-      setToast("Failed to sync company. Please try again.", "error");
+      setToast(t(currentLang, "syncErrorGeneric"), "error");
       button.disabled = false;
       button.innerHTML = originalHTML;
       return;
     }
 
-    setToast("Company synced with Attio.", "success");
-    setStatusRow("on", "Connecté · société dans Attio");
-    button.innerHTML = `<span class="btn-icon">&#10003;</span> Synchronisé`;
+    setToast(t(currentLang, "syncSuccess"), "success");
+    setStatusRow("on", t(currentLang, "statusConnectedInAttio"));
+    button.innerHTML = `<span class="btn-icon">&#10003;</span> ${escapeHtml(t(currentLang, "synced"))}`;
   }
 
   async function disconnectAttio(installId, button) {
@@ -202,23 +205,23 @@
     const response = await sendMessage({ type: "DISCONNECT_ATTIO", installId });
 
     if (!response || response.error) {
-      setToast("Failed to disconnect. Please try again.", "error");
+      setToast(t(currentLang, "disconnectErrorGeneric"), "error");
       button.disabled = false;
       return;
     }
 
     runCheck(installId);
   }
- 
+
   async function runCheck(installId) {
 
-    renderLoading("Vérification d'Attio...");
+    renderLoading(t(currentLang, "checkingAttio"));
 
     const connection = await sendMessage({ type: "GET_CONNECTION", installId });
 
     if (!connection || connection.error) {
       el("statusRow").hidden = true;
-      renderMessage("Error checking connection");
+      renderMessage(t(currentLang, "errorCheckingConnection"));
       return;
     }
 
@@ -228,34 +231,34 @@
     }
 
     if (!isCompanyPage()) {
-      setStatusRow("on", "Connecté à Attio");
-      renderMessage("Not a company page");
+      setStatusRow("on", t(currentLang, "statusConnected"));
+      renderMessage(t(currentLang, "notCompanyPage"));
       return;
     }
 
     const company = await waitForCompanyData();
 
     if (!company.name) {
-      setStatusRow("on", "Connecté à Attio");
-      renderMessage("Could not read company data from this page");
+      setStatusRow("on", t(currentLang, "statusConnected"));
+      renderMessage(t(currentLang, "couldNotReadCompanyData"));
       return;
     }
 
     const domain = company.website ? normalizeDomain(company.website) : "";
 
-  
+
     if (!domain) {
       renderNotSynced(company, installId);
       return;
     }
 
-    renderLoading("Vérification d'Attio...");
+    renderLoading(t(currentLang, "checkingAttio"));
 
     const response = await sendMessage({ type: "CHECK_COMPANY", domain, installId });
 
     if (!response || response.error) {
-      setStatusRow("on", "Connecté à Attio");
-      renderMessage("Could not check Attio. Please try again.");
+      setStatusRow("on", t(currentLang, "statusConnected"));
+      renderMessage(t(currentLang, "couldNotCheckAttio"));
       return;
     }
 
@@ -278,7 +281,7 @@
 
     shadow.innerHTML = `
       <style>${WIDGET_CSS}</style>
-      <button id="badge" type="button" aria-label="Ouvrir Linqor">
+      <button id="badge" type="button">
         <img src="${iconUrl}" alt="" />
       </button>
       <div class="card" id="panel" hidden>
@@ -287,7 +290,16 @@
             <img class="brand-logo" src="${iconUrl}" alt="" />
             <span class="brand-name">Linq<span class="brand-name-accent">or</span></span>
           </div>
-          <button class="close-btn" id="closeBtn" type="button" aria-label="Fermer">&#10005;</button>
+          <div class="header-actions">
+            <div class="lang-dropdown" id="langDropdown">
+              <button type="button" class="lang-trigger" id="langTrigger">
+                <span class="lang-trigger-icon">&#127760;</span>
+                <span class="lang-trigger-flag" id="langTriggerFlag"></span>
+              </button>
+              <ul class="lang-menu" id="langMenu" hidden></ul>
+            </div>
+            <button class="close-btn" id="closeBtn" type="button">&#10005;</button>
+          </div>
         </header>
         <div class="status-row" id="statusRow" hidden>
           <span class="status-dot" id="statusDot"></span>
@@ -300,24 +312,92 @@
 
     el("badge").addEventListener("click", () => togglePanel(true));
     el("closeBtn").addEventListener("click", () => togglePanel(false));
+
+    buildLangMenu();
+
+    el("langTrigger").addEventListener("click", (e) => {
+      e.stopPropagation();
+      el("langMenu").hidden ? openLangMenu() : closeLangMenu();
+    });
+
+    shadow.addEventListener("click", (e) => {
+      if (!el("langMenu").hidden && !el("langDropdown").contains(e.target)) closeLangMenu();
+    });
+
+    applyStaticTexts();
+  }
+
+  function buildLangMenu() {
+    el("langMenu").innerHTML = LANGUAGES.map((lang) => `
+      <li>
+        <button type="button" class="lang-item" data-lang="${lang.code}">
+          <img class="lang-item-flag flag-icon" src="${chrome.runtime.getURL("icons/flags/" + lang.flagFile)}" alt="" />${escapeHtml(lang.label)}
+        </button>
+      </li>
+    `).join("");
+
+    shadow.querySelectorAll(".lang-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        onLangChange(btn.dataset.lang);
+        closeLangMenu();
+      });
+    });
+  }
+
+  function openLangMenu() {
+    el("langMenu").hidden = false;
+  }
+
+  function closeLangMenu() {
+    el("langMenu").hidden = true;
+  }
+
+  function applyStaticTexts() {
+    el("badge").setAttribute("aria-label", t(currentLang, "openLinqor"));
+    el("closeBtn").setAttribute("aria-label", t(currentLang, "close"));
+    el("langTrigger").setAttribute("aria-label", t(currentLang, "switchLanguage"));
+    const activeLang = LANGUAGES.find((l) => l.code === currentLang) || LANGUAGES[0];
+    el("langTriggerFlag").innerHTML = `<img class="flag-icon" src="${chrome.runtime.getURL("icons/flags/" + activeLang.flagFile)}" alt="" />`;
+
+    shadow.querySelectorAll(".lang-item").forEach((btn) => {
+      btn.classList.toggle("lang-item--active", btn.dataset.lang === currentLang);
+    });
+  }
+
+  async function onLangChange(lang) {
+    if (lang === currentLang) return;
+    currentLang = lang;
+    await setLang(lang);
+    applyStaticTexts();
+    if (currentInstallId) runCheck(currentInstallId);
   }
 
   function togglePanel(open) {
     el("panel").hidden = !open;
     el("badge").hidden = open;
+    if (!open) closeLangMenu();
   }
 
   async function initWidget() {
+    currentLang = await getLang();
     if (!shadow) buildHost();
     togglePanel(true);
 
     currentInstallId = await getInstallId();
     runCheck(currentInstallId);
   }
- 
+
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName === "local" && changes.justConnectedAt && shadow && currentInstallId) {
+    if (areaName !== "local" || !shadow) return;
+
+    if (changes.justConnectedAt && currentInstallId) {
       runCheck(currentInstallId);
+    }
+
+    if (changes.lang && changes.lang.newValue !== currentLang) {
+      currentLang = SUPPORTED_LANGS.includes(changes.lang.newValue) ? changes.lang.newValue : DEFAULT_LANG;
+      applyStaticTexts();
+      if (currentInstallId) runCheck(currentInstallId);
     }
   });
 
@@ -391,6 +471,68 @@
     .brand-logo { width: 28px; height: 28px; border-radius: 8px; display: block; }
     .brand-name { font-family: Georgia, "Times New Roman", serif; font-size: 21px; font-weight: 700; }
     .brand-name-accent { font-style: italic; font-weight: 400; color: #3f7856; }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+
+    .lang-dropdown { position: relative; }
+
+    .lang-trigger {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: 1px solid #d8cfb8;
+      border-radius: 999px;
+      color: #8f8878;
+      cursor: pointer;
+      padding: 4px 9px;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .lang-trigger:hover { color: #1c2b22; border-color: #8f8878; }
+    .lang-trigger-icon { font-size: 13px; }
+    .lang-trigger-flag { display: flex; align-items: center; }
+
+    .flag-icon {
+      display: block;
+      width: 17px;
+      height: 12px;
+      object-fit: cover;
+      border-radius: 2px;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.12);
+    }
+
+    .lang-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      margin: 0;
+      padding: 6px;
+      list-style: none;
+      background: #faf3e3;
+      border: 1px solid #d8cfb8;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+      z-index: 1;
+      min-width: 140px;
+    }
+    .lang-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      background: none;
+      border: none;
+      border-radius: 8px;
+      color: #1c2b22;
+      cursor: pointer;
+      padding: 7px 8px;
+      font-size: 13px;
+      text-align: left;
+    }
+    .lang-item:hover { background: #ece2cd; }
+    .lang-item--active { font-weight: 600; background: #ece2cd; }
+    .lang-item-flag { flex-shrink: 0; }
 
     .close-btn {
       background: none;
